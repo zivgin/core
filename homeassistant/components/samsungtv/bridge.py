@@ -242,6 +242,10 @@ class SamsungTVBridge(ABC):
             and self._end_of_power_off > dt_util.utcnow()
         )
 
+    def clear_power_off(self) -> None:
+        """Forget a pending power off, for example after the TV was turned on."""
+        self._end_of_power_off = None
+
     async def async_power_off(self) -> None:
         """Send power off command to remote and close."""
         self._end_of_power_off = dt_util.utcnow() + SCAN_INTERVAL_PLUS_OFF_TIME

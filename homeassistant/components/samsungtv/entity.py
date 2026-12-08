@@ -81,6 +81,8 @@ class SamsungTVEntity(CoordinatorEntity[SamsungTVDataUpdateCoordinator], Entity)
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the remote on."""
         if self._turn_on_action:
+            # A turn off right after this must not be skipped as still in progress
+            self._bridge.clear_power_off()
             LOGGER.debug("Attempting to turn on %s via automation", self.entity_id)
             await self._turn_on_action.async_run(self.hass, self._context)
             return

@@ -34,6 +34,7 @@ from samsungtvws.exceptions import (
 from samsungtvws.remote import ChannelEmitCommand, SendRemoteKey
 from websockets.exceptions import ConnectionClosedError, WebSocketException
 
+from homeassistant.components import automation
 from homeassistant.components.media_player import (
     ATTR_MEDIA_VOLUME_LEVEL,
     ATTR_MEDIA_VOLUME_MUTED,
@@ -907,6 +908,41 @@ async def test_turn_off_websocket_while_powering_off(
 
     assert remote_websocket.send_commands.call_count == 1
     assert hass.states.get(ENTITY_ID).state == STATE_OFF
+
+
+@pytest.mark.usefixtures("rest_api")
+async def test_turn_off_after_turn_on(
+    hass: HomeAssistant, remote_websocket: Mock
+) -> None:
+    """Test turn_off is sent again when the TV was turned on in between."""
+    await setup_samsungtv_entry(hass, MOCK_CONFIGWS)
+    assert await async_setup_component(
+        hass,
+        automation.DOMAIN,
+        {
+            automation.DOMAIN: [
+                {
+                    "trigger": {
+                        "platform": "samsungtv.turn_on",
+                        "entity_id": ENTITY_ID,
+                    },
+                    "action": {"service": "test.automation"},
+                },
+            ],
+        },
+    )
+    remote_websocket.send_commands.reset_mock()
+
+    for service in (
+        MediaPlayerService.TURN_OFF,
+        MediaPlayerService.TURN_ON,
+        MediaPlayerService.TURN_OFF,
+    ):
+        await hass.services.async_call(
+            MP_DOMAIN, service, {TargetKey.ENTITY_ID: ENTITY_ID}, True
+        )
+
+    assert remote_websocket.send_commands.call_count == 2
 
 
 async def test_turn_off_websocket_frame(
