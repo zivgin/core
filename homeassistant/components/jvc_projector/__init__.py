@@ -1,11 +1,6 @@
 """The jvc_projector integration."""
 
-from jvcprojector import (
-    JvcProjector,
-    JvcProjectorAuthError,
-    JvcProjectorError,
-    JvcProjectorTimeoutError,
-)
+from jvcprojector import JvcProjector, JvcProjectorAuthError, JvcProjectorError
 
 from homeassistant.const import (
     CONF_HOST,
