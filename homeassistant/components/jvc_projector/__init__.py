@@ -1,6 +1,11 @@
 """The jvc_projector integration."""
 
-from jvcprojector import JvcProjector, JvcProjectorAuthError, JvcProjectorTimeoutError
+from jvcprojector import (
+    JvcProjector,
+    JvcProjectorAuthError,
+    JvcProjectorError,
+    JvcProjectorTimeoutError,
+)
 
 from homeassistant.const import (
     CONF_HOST,
@@ -34,14 +39,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: JVCConfigEntry) -> None:
 
     try:
         await device.connect()
-    except JvcProjectorTimeoutError as err:
+    except JvcProjectorAuthError as err:
+        await device.disconnect()
+        raise ConfigEntryAuthFailed("Password authentication failed") from err
+    except (JvcProjectorError, OSError) as err:
+        # OSError covers a network that is not up yet or an unreachable host
         await device.disconnect()
         raise ConfigEntryNotReady(
             f"Unable to connect to {entry.data[CONF_HOST]}"
         ) from err
-    except JvcProjectorAuthError as err:
-        await device.disconnect()
-        raise ConfigEntryAuthFailed("Password authentication failed") from err
 
     coordinator = JvcProjectorDataUpdateCoordinator(hass, entry, device)
     await coordinator.async_config_entry_first_refresh()
